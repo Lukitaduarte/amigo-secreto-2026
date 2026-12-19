@@ -8,8 +8,8 @@ window.CONFIG = {
   meta: 30000,                 // milhas para chegar à Ceia de Natal (~30-40s de jogo)
 
   // rosto que pilota o avião (normal) e rostos que aparecem quando ela bate
-  rostoPiloto: "assets/rostos/a.jpg",
-  rostosBatida: ["assets/rostos/b.jpg", "assets/rostos/d.jpg", "assets/rostos/f.jpg", "assets/rostos/g.jpg"],
+  rostoPiloto: "assets/rostos/piloto.jpg",
+  rostosBatida: ["assets/rostos/a.jpg", "assets/rostos/b.jpg", "assets/rostos/f.jpg", "assets/rostos/g.jpg"],
 
   // áudio opcional: coloque um mp3 da risada dela aqui (toca no game over e no final)
   risada: "assets/risada.mp3",
