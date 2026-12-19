@@ -57,13 +57,32 @@
   const laugh = new Audio(C.risada);
   let laughOk = false;
   laugh.preload = "auto";
-  laugh.addEventListener("canplaythrough", () => (laughOk = true));
-  laugh.addEventListener("error", () => (laughOk = false));
+  laugh.setAttribute("playsinline", "");
+  // iOS ignora preload/canplaythrough: checa se o arquivo existe
+  fetch(C.risada, { method: "HEAD" }).then((r) => (laughOk = r.ok)).catch(() => {});
+
+  // iOS: Web Audio respeita a chave de silencioso. "playback" faz tocar mesmo assim.
+  try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
+  // fallback p/ iOS antigo: um <audio> mudo em loop coloca a sessão em modo playback
+  const silentWav = "data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==";
+  const keepAlive = new Audio(silentWav);
+  keepAlive.loop = true; keepAlive.setAttribute("playsinline", "");
+
   function ac() {
     if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
-    if (actx.state === "suspended") actx.resume();
+    if (actx.state !== "running") actx.resume().catch(() => {});
     return actx;
   }
+  let unlocked = false;
+  function unlockGesture() {
+    const a = ac(); if (!a) return;
+    // toca 1 amostra silenciosa dentro do gesto (desbloqueia iOS/Android)
+    try { const b = a.createBuffer(1, 1, 22050), s = a.createBufferSource(); s.buffer = b; s.connect(a.destination); s.start(0); } catch (e) {}
+    if (!unlocked) { unlocked = true; keepAlive.play().catch(() => {}); }
+  }
+  ["touchstart", "touchend", "pointerdown", "click", "keydown"].forEach((ev) =>
+    addEventListener(ev, unlockGesture, { capture: true, passive: true }));
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && actx) actx.resume().catch(() => {}); });
   function tone(freq, dur, type = "sine", vol = 0.15, slide = 0, when = 0) {
     if (muted) return;
     const a = ac(); if (!a) return;
@@ -92,7 +111,7 @@
     try { laugh.currentTime = 0; laugh.play().catch(() => {}); } catch (e) {}
   }
   function unlockAudio() {
-    ac();
+    unlockGesture();
     if (laughOk) { laugh.muted = true; laugh.play().then(() => { laugh.pause(); laugh.muted = false; }).catch(() => { laugh.muted = false; }); }
   }
 
